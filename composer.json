@@ -46,6 +46,11 @@
             "enabled": false
         }
     },
+    "autoload": {
+        "psr-4": {
+            "orders\\": "modules/orders/"
+        }
+    },
     "scripts": {
         "cs": "./vendor/bin/phpcs",
         "cs-fix": "./vendor/bin/phpcbf",

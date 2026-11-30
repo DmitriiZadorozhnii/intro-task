@@ -29,13 +29,6 @@ $config = [
         'cache' => [
             'class' => \yii\caching\FileCache::class,
         ],
-        'user' => [
-            'identityClass' => \app\models\User::class,
-            'enableAutoLogin' => true,
-        ],
-        'errorHandler' => [
-            'errorAction' => 'site/error',
-        ],
         'mailer' => \yii\mail\MailerInterface::class,
         'log' => [
             'traceLevel' => YII_DEBUG ? 3 : 0,
@@ -50,7 +43,7 @@ $config = [
             'translations' => [
                 'orders*' => [
                     'class' => \yii\i18n\PhpMessageSource::class,
-                    'basePath' => '@app/modules/orders_listing/messages',
+                    'basePath' => '@app/modules/orders/messages',
                     'sourceLanguage' => 'en-US',
                     'forceTranslation' => true,
                 ],
@@ -61,17 +54,17 @@ $config = [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
-                'orders/export' => 'orders_listing/order/export',
-                'orders/<status:[a-z]+>/export' => 'orders_listing/order/export',
-                'orders/<status:[a-z]+>' => 'orders_listing/order/index',
-                'orders' => 'orders_listing/order/index',
+                'orders/<status:[^/]+>/export' => 'orders/order/export',
+                'orders/export' => 'orders/order/export',
+                'orders/<status:(?!export$)[^/]+>' => 'orders/order/index',
+                'orders' => 'orders/order/index',
             ],
         ],
 
     ],
     'modules' => [
-        'orders_listing' => [
-            'class' => 'app\modules\orders_listing\Module',
+        'orders' => [
+            'class' => \orders\Module::class,
         ],
     ],
     'language' => $_ENV['APP_LANGUAGE'] ?? $_SERVER['APP_LANGUAGE'] ?? 'en',
