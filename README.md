@@ -3,13 +3,13 @@
 ```
 docker compose up -d --build
 ```
-2. Зайти в yii-app контейнер и выполнить
+3. Зайти в yii-app контейнер и выполнить
 ```
 composer install
 composer dump-autoload
 ```
-3. Подготовка бд
+4. Подготовка бд
 ```
 docker compose exec yii-app php yii migrate --interactive=0
 ```
-4. Открыть http://localhost:8080/orders
+5. Открыть http://localhost:8080/orders
