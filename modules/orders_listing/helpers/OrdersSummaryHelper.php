@@ -16,7 +16,7 @@ final class OrdersSummaryHelper
         $pagination = $dataProvider->getPagination();
         $pageSize = $pagination !== false ? $pagination->pageSize : 0;
 
-        return $dataProvider->getTotalCount() < $pageSize
+        return $dataProvider->getTotalCount() <= $pageSize
             ? Yii::t('orders', 'Total: {totalCount}')
             : Yii::t('orders', '{begin} to {end} of {totalCount}');
     }
