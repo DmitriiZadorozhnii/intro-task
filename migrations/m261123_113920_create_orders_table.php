@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Handles the creation of table `{{%orders}}`.
  */
-class m261123_113946_create_orders_table extends Migration
+class m261123_113920_create_orders_table extends Migration
 {
     /**
      * {@inheritdoc}
