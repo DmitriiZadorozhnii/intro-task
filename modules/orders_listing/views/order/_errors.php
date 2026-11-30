@@ -1,9 +1,9 @@
 <?php
 
-use app\modules\orders_listing\models\GetOrdersFilter;
+use app\modules\orders_listing\services\OrderService;
 use yii\helpers\Html;
 
-/** @var GetOrdersFilter $filter */
+/** @var OrderService $filter */
 ?>
 <div class="alert alert-danger" role="alert">
     <ul class="list-unstyled m-a-0">

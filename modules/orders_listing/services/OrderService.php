@@ -2,104 +2,245 @@
 
 namespace app\modules\orders_listing\services;
 
-use app\modules\orders_listing\dto\GetOrdersQuery;
 use app\modules\orders_listing\dto\OrdersIndexResultDTO;
 use app\modules\orders_listing\enums\order\OrderModeEnum;
 use app\modules\orders_listing\enums\order\OrderStatusEnum;
-use app\modules\orders_listing\helpers\CsvHelper;
+use app\modules\orders_listing\enums\order\SearchTypeEnum;
 use app\modules\orders_listing\repositories\OrderRepository;
 use app\modules\orders_listing\repositories\ServiceRepository;
-use Generator;
 use Yii;
+use yii\base\Model;
 
-class OrderService
+class OrderService extends Model
 {
     private const PAGE_SIZE = 100;
-    private const EXPORT_BATCH_SIZE = 1000;
 
+    /** @var mixed */
+    public mixed $status = null;
+
+    /** @var mixed */
+    public mixed $search = null;
+
+    /** @var mixed */
+    public mixed $searchType = null;
+
+    /** @var mixed */
+    public mixed $serviceId = null;
+
+    /** @var mixed */
+    public mixed $mode = null;
+
+    /**
+     * @param OrderRepository $orderRepository
+     * @param ServiceRepository $serviceRepository
+     * @param array $config
+     */
     public function __construct(
         private readonly OrderRepository $orderRepository,
         private readonly ServiceRepository $serviceRepository,
+        array $config = [],
     ) {
-    }
-
-    /**
-     * @param GetOrdersQuery $queryDTO
-     * @return OrdersIndexResultDTO
-     */
-    public function getOrdersByFilters(GetOrdersQuery $queryDTO): OrdersIndexResultDTO
-    {
-        $result = $this->orderRepository->getOrdersByFilters($queryDTO, self::PAGE_SIZE);
-
-        return new OrdersIndexResultDTO(
-            $result->getActiveDataProvider(),
-            $result->getServiceCounts(),
-            $this->serviceRepository->getAllServices(),
-        );
+        parent::__construct($config);
     }
 
     /**
      * @return string
      */
-    public function getExportFileName(): string
+    public function formName(): string
     {
-        return 'orders_' . date('Y-m-d_H-i-s') . '.csv';
+        return '';
     }
 
     /**
-     * @param GetOrdersQuery $queryDTO
-     * @return Generator<int, string>
+     * @return array
      */
-    public function exportOrdersCsvStream(GetOrdersQuery $queryDTO): Generator
+    public function attributeLabels(): array
     {
-        // XXX: mark for utf-8
-        yield "\xEF\xBB\xBF";
-
-        $buffer = '';
-        $count = 0;
-        foreach ($this->exportOrdersCsv($queryDTO) as $row) {
-            $count++;
-            $buffer .= CsvHelper::encodeRow($row);
-            if ($count % 1000 === 0) {
-                yield $buffer;
-                $buffer = '';
-            }
-        }
-        if ($buffer !== '') {
-            yield $buffer;
-        }
+        return [
+            'status' => Yii::t('orders', 'Status'),
+            'search' => Yii::t('orders', 'Search'),
+            'searchType' => Yii::t('orders', 'Search type'),
+            'serviceId' => Yii::t('orders', 'Service'),
+            'mode' => Yii::t('orders', 'Mode'),
+        ];
     }
 
-    private function exportOrdersCsv(GetOrdersQuery $queryDTO): Generator
+    /**
+     * @return array
+     */
+    public function rules(): array
     {
-        $servicesById = array_column($this->serviceRepository->getAllServices(), null, 'id');
-        $formatter = Yii::$app->formatter;
+        $idInvalid = Yii::t('orders', 'Order ID must be a positive integer');
 
-        yield [
-            Yii::t('orders', 'ID'),
-            Yii::t('orders', 'User'),
-            Yii::t('orders', 'Link'),
-            Yii::t('orders', 'Quantity'),
-            Yii::t('orders', 'Service ID'),
-            Yii::t('orders', 'Service Name'),
-            Yii::t('orders', 'Status'),
-            Yii::t('orders', 'Mode'),
-            Yii::t('orders', 'Created'),
+        return [
+            [['status', 'search', 'mode', 'serviceId', 'searchType'], 'trim', 'skipOnArray' => true],
+            [['status', 'search', 'mode', 'serviceId', 'searchType'], 'default', 'value' => null],
+
+            ['status', 'string', 'max' => 30],
+            ['status', 'in', 'range' => OrderStatusEnum::getSlugs()],
+
+            ['searchType',
+                'default',
+                'value' => SearchTypeEnum::id->value,
+                'when' => fn (): bool => $this->search !== null,
+            ],
+            ['searchType', 'integer'],
+            ['searchType', 'in', 'range' => SearchTypeEnum::getValues()],
+
+            [
+                'search',
+                'integer',
+                'min' => 1,
+                'max' => PHP_INT_MAX,
+                'message' => $idInvalid,
+                'tooSmall' => $idInvalid,
+                'when' => fn (): bool => $this->isIdSearch(),
+            ],
+            [
+                'search',
+                'string',
+                'max' => 610,
+                'message' => Yii::t('orders', 'Search query must be a string'),
+                'tooLong' => Yii::t('orders', 'Search query must not exceed {max} characters'),
+                'when' => fn (): bool => !$this->isIdSearch(),
+            ],
+
+            ['serviceId', 'integer', 'min' => 1, 'max' => PHP_INT_MAX],
+
+            ['mode', 'string', 'max' => 30],
+            ['mode', 'in', 'range' => OrderModeEnum::getNames()],
         ];
+    }
 
-        foreach ($this->orderRepository->exportBatch($queryDTO, self::EXPORT_BATCH_SIZE) as $order) {
-            $serviceId = (int) $order['service_id'];
-            yield [
-                $order['id'],
-                trim((string) $order['first_name'] . ' ' . (string) $order['last_name']),
-                $order['link'],
-                $order['quantity'],
-                $serviceId,
-                $servicesById[$serviceId]['name'] ?? '',
-                OrderStatusEnum::labelFor($order['status']),
-                OrderModeEnum::labelFor($order['mode']),
-                $formatter->asDatetime($order['created_at'], 'php:Y-m-d H:i:s'),
+    /**
+     * @param mixed $data
+     * @param string|null $formName
+     * @return bool
+     */
+    public function load($data, $formName = null): bool
+    {
+        if (!is_array($data)) {
+            return false;
+        }
+        if (array_key_exists('search-type', $data)) {
+            $data['searchType'] = $data['search-type'];
+        }
+
+        return parent::load($data, $formName);
+    }
+
+    /**
+     * @return array
+     */
+    public function getErrorMessages(): array
+    {
+        return array_values($this->getFirstErrors());
+    }
+
+    /**
+     * @return OrdersIndexResultDTO
+     */
+    public function getOrdersByFilters(): OrdersIndexResultDTO
+    {
+        $criteria = $this->getCriteria();
+        $serviceCounts = $this->orderRepository->getServiceCounts($criteria);
+        $serviceId = $criteria['serviceId'];
+        $totalCount = $serviceId === null ? (int) array_sum($serviceCounts) : ($serviceCounts[$serviceId] ?? 0);
+        $dataProvider = $this->orderRepository->getDataProvider($criteria, self::PAGE_SIZE, $totalCount);
+
+        return new OrdersIndexResultDTO(
+            $dataProvider,
+            $serviceCounts,
+            $this->serviceRepository->getAllServices(),
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public function getModeDropdownItems(): array
+    {
+        $counts = $this->orderRepository->getModeCounts($this->getCriteria());
+        $items = [];
+        foreach (OrderModeEnum::cases() as $mode) {
+            $count = $counts[$mode->value] ?? 0;
+            $items[] = [
+                'value' => $mode->name,
+                'label' => $mode->label(),
+                'count' => $count,
+                'disabled' => $count === 0,
             ];
         }
+
+        return $items;
+    }
+
+    /**
+     * @return array
+     */
+    public function getStatusTabs(): array
+    {
+        $params = $this->toQueryParams();
+        unset($params['status'], $params['mode'], $params['serviceId']);
+        $tabs = [
+            [
+                'label' => Yii::t('orders', 'All orders'),
+                'url' => array_merge(['/orders_listing/order/index'], $params),
+                'active' => $this->status === null,
+            ],
+        ];
+        foreach (OrderStatusEnum::cases() as $status) {
+            $tabs[] = [
+                'label' => $status->label(),
+                'url' => array_merge(['/orders_listing/order/index'], $params, ['status' => $status->slug()]),
+                'active' => $this->status === $status->slug(),
+            ];
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * @return array
+     */
+    public function getCriteria(): array
+    {
+        $searchType = $this->searchType !== null ? (int) $this->searchType : null;
+        $search = $this->search !== null ? (string) $this->search : null;
+        if ($search !== null && $searchType === SearchTypeEnum::id->value) {
+            $search = (string) (int) $search;
+        }
+
+        return [
+            'status' => $this->status !== null ? OrderStatusEnum::getValueBySlug($this->status) : null,
+            'mode' => $this->mode !== null ? OrderModeEnum::getValueByName($this->mode) : null,
+            'serviceId' => $this->serviceId !== null ? (int) $this->serviceId : null,
+            'search' => $search,
+            'searchType' => $searchType,
+        ];
+    }
+
+    /**
+     * @return array
+     */
+    public function toQueryParams(): array
+    {
+        return array_filter([
+            'status' => $this->status,
+            'search' => $this->search,
+            'search-type' => $this->search !== null ? $this->searchType : null,
+            'serviceId' => $this->serviceId,
+            'mode' => $this->mode,
+        ], static fn ($value): bool => is_scalar($value) && $value !== '');
+    }
+
+    /**
+     * @return bool
+     */
+    private function isIdSearch(): bool
+    {
+        return $this->search !== null
+            && is_scalar($this->searchType)
+            && (int) $this->searchType === SearchTypeEnum::id->value;
     }
 }

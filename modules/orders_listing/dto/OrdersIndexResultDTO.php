@@ -7,8 +7,9 @@ use yii\data\ActiveDataProvider;
 class OrdersIndexResultDTO
 {
     /**
-     * @param array<int, int> $serviceCounts [service_id => count]
-     * @param array<int, array{id: int|string, name: string}> $services
+     * @param ActiveDataProvider $dataProvider
+     * @param array<int, int> $serviceCounts
+     * @param array $services
      */
     public function __construct(
         public readonly ActiveDataProvider $dataProvider,
@@ -17,35 +18,47 @@ class OrdersIndexResultDTO
     ) {
     }
 
+    /**
+     * @return int
+     */
     public function getTotalOrdersCount(): int
     {
         return (int) array_sum($this->serviceCounts);
     }
 
     /**
-     * @return array<int, array{value: int, prefix: int, label: string, count: int, disabled: bool}
+     * @return array
      */
     public function getServiceDropdownItems(): array
     {
         $items = [];
+
         foreach ($this->services as $service) {
             $id = (int) $service['id'];
             $count = $this->serviceCounts[$id] ?? 0;
+
             $items[] = [
                 'value' => $id,
                 'prefix' => $id,
-                'label' => (string) $service['name'],
+                'label' => $service['name'] . ' (' . $count . ')',
                 'count' => $count,
                 'disabled' => $count === 0,
             ];
         }
+
         usort(
             $items,
-            static fn (array $a, array $b): int => [$b['count'], $a['value']] <=> [$a['count'], $b['value']]
+            static function (array $a, array $b): int {
+                return ($b['count'] <=> $a['count']) ?: ($a['value'] <=> $b['value']);
+            }
         );
+
         return $items;
     }
 
+    /**
+     * @return array
+     */
     public function getServicesById(): array
     {
         return array_column($this->services, null, 'id');

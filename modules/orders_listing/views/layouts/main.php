@@ -12,15 +12,6 @@ use yii\web\View;
 
 OrdersAsset::register($this);
 
-$this->registerCss(<<<'CSS'
-.label-default {
-    border: 1px solid #ddd;
-    background: none;
-    color: #333;
-    min-width: 30px;
-    display: inline-block;
-}
-CSS);
 ?>
 <?php $this->beginPage() ?>
     <!DOCTYPE html>
