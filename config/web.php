@@ -61,6 +61,9 @@ $config = [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                'orders/export' => 'orders_listing/order/export',
+                'orders/<status:[a-z]+>/export' => 'orders_listing/order/export',
+                'orders/<status:[a-z]+>' => 'orders_listing/order/index',
                 'orders' => 'orders_listing/order/index',
             ],
         ],
@@ -71,7 +74,7 @@ $config = [
             'class' => 'app\modules\orders_listing\Module',
         ],
     ],
-    'language' => env('APP_LANGUAGE', 'en'),
+    'language' => $_ENV['APP_LANGUAGE'] ?? $_SERVER['APP_LANGUAGE'] ?? 'en',
     'params' => $params,
 ];
 

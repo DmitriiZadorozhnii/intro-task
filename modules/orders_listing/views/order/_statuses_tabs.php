@@ -1,38 +1,34 @@
 <?php
 
-use app\modules\orders_listing\enums\order\OrderStatusEnum;
-use app\modules\orders_listing\models\GetOrdersFilter;
+use app\modules\orders_listing\services\OrderService;
 use yii\helpers\Html;
-use yii\helpers\Url;
 use yii\web\View;
 
 /** @var View $this */
-/** @var GetOrdersFilter $filter */
-
-$reset = ['serviceId' => null, 'mode' => null, 'page' => null];
+/** @var OrderService $filter */
+/** @var array $statusTabs */
 ?>
+
 <ul class="nav nav-tabs p-b">
-    <li<?= $filter->status === null ? ' class="active"' : '' ?>>
-        <a href="<?= Html::encode(Url::current(array_merge(['status' => null], $reset))) ?>">
-            <?= Html::encode(Yii::t('orders', 'All orders')) ?>
-        </a>
-    </li>
-    <?php foreach (OrderStatusEnum::cases() as $status): ?>
-        <li<?= $filter->status === $status->name ? ' class="active"' : '' ?>>
-            <a href="<?= Html::encode(Url::current(array_merge(['status' => $status->name], $reset))) ?>">
-                <?= Html::encode($status->label()) ?>
-            </a>
+    <?php foreach ($statusTabs as $tab): ?>
+        <li<?= $tab['active'] ? ' class="active"' : '' ?>>
+            <?= Html::a(Html::encode($tab['label']), $tab['url']) ?>
         </li>
     <?php endforeach ?>
+
     <li class="pull-right custom-search">
         <?= $this->render('_search', ['filter' => $filter]) ?>
     </li>
-    <?php if (!$filter->hasErrors()): ?>
-        <li class="pull-right export-li">
-            <a class="export" href="<?= Html::encode(Url::to(array_merge(['export'], $filter->toQueryParams()))) ?>">
-                <span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span>
-                    <?= Html::encode(Yii::t('orders', 'Save result')) ?>
-            </a>
-        </li>
-    <?php endif ?>
+    <li class="pull-right export-li">
+        <?= Html::a(
+            Html::tag('span', '', [
+                'class' => 'glyphicon glyphicon-download-alt',
+                'aria-hidden' => 'true',
+            ])
+            . ' '
+            . Html::encode(Yii::t('orders', 'Save result')),
+            array_merge(['/orders_listing/order/export'], $filter->toQueryParams()),
+            ['class' => 'export']
+        ) ?>
+    </li>
 </ul>

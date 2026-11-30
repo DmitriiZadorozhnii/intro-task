@@ -46,11 +46,6 @@
             "enabled": false
         }
     },
-    "autoload": {
-        "files": [
-            "config/helpers.php"
-        ]
-    },
     "scripts": {
         "cs": "./vendor/bin/phpcs",
         "cs-fix": "./vendor/bin/phpcbf",

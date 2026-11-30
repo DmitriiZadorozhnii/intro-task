@@ -10,16 +10,25 @@ enum SearchTypeEnum: int
     case link = 2;
     case username = 3;
 
+    /**
+     * @return array
+     */
     public static function toArray(): array
     {
         return array_column(self::cases(), 'value', 'name');
     }
 
+    /**
+     * @return array
+     */
     public static function getValues(): array
     {
         return array_column(self::cases(), 'value');
     }
 
+    /**
+     * @return string
+     */
     public function label(): string
     {
         return Yii::t('orders', match ($this) {
