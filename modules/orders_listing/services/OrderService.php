@@ -172,6 +172,12 @@ class OrderService extends Model
             ];
         }
 
+        usort(
+            $items,
+            static function (array $a, array $b): int {
+                return ($b['count'] <=> $a['count']) ?: ($a['value'] <=> $b['value']);
+            }
+        );
         return $items;
     }
 
