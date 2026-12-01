@@ -2,12 +2,9 @@
 
 namespace orders\controllers;
 
-use orders\enums\order\SearchTypeEnum;
 use orders\services\OrderExporter;
-use orders\services\OrderService;
+use orders\services\OrderSearch;
 use Generator;
-use orders\helpers\OrderUrl;
-use orders\models\OrderFilter;
 use Yii;
 use yii\web\BadRequestHttpException;
 use yii\web\Controller;
@@ -18,14 +15,12 @@ class OrderController extends Controller
     /**
      * @param string $id
      * @param \yii\base\Module $module
-     * @param OrderService $orderService
      * @param OrderExporter $orderExporter
      * @param array<string, mixed> $config
      */
     public function __construct(
         $id,
         $module,
-        private readonly OrderService $orderService,
         private readonly OrderExporter $orderExporter,
         $config = [],
     ) {
@@ -38,31 +33,13 @@ class OrderController extends Controller
      */
     public function actionIndex(?string $status = null): string
     {
-        $filter = $this->loadFilters($status);
-        $filter->scenario = OrderFilter::SCENARIO_LISTING;
-        $indexUrl = OrderUrl::index();
-        $this->view->params['ordersIndexUrl'] = $indexUrl;
-        if (!$filter->validate()) {
-            return $this->render('_errors', [
-                'filter' => $filter,
-                'indexUrl' => $indexUrl,
-            ]);
+        $orderSearch = new OrderSearch();
+        $orderSearch->load(Yii::$app->request->queryParams);
+        if ($status !== null) {
+            $orderSearch->status = $status;
         }
-        $result = $this->orderService->getOrdersByFilters($filter);
 
-        return $this->render('index', [
-            'result' => $result,
-            'statusTabs' => $this->orderService->getStatusTabs($filter),
-            'serviceDropdown' => $this->orderService->getServiceDropdown($filter, $result),
-            'modeDropdown' => $this->orderService->getModeDropdown($filter, $result->modeCounts),
-            'searchForm' => [
-                'filter' => $filter,
-                'searchUrl' => OrderUrl::index(['status' => $filter->status]),
-                'searchTypes' => SearchTypeEnum::options(),
-                'selectedSearchType' => (int) ($filter->searchType ?? SearchTypeEnum::id->value),
-            ],
-            'exportUrl' => OrderUrl::export($filter->toQueryParams()),
-        ]);
+        return $this->render('index', $orderSearch->getOrdersList());
     }
 
     /**
@@ -72,34 +49,22 @@ class OrderController extends Controller
      */
     public function actionExport(?string $status = null): Response
     {
-        $filter = $this->loadFilters($status);
+        $filter = new OrderSearch();
+        $filter->scenario = OrderSearch::SCENARIO_LISTING_EXPORT;
+        $filter->load(Yii::$app->request->queryParams);
+        if ($status !== null) {
+            $filter->status = $status;
+        }
         if (!$filter->validate()) {
             throw new BadRequestHttpException(
                 implode('; ', $filter->getErrorMessages())
             );
         }
-        $criteria = $filter->getCriteria();
         $response = Yii::$app->response;
         $response->format = Response::FORMAT_RAW;
         $response->setDownloadHeaders($this->orderExporter->getFileName(), 'text/csv; charset=UTF-8');
-        $response->stream = fn (): Generator => $this->orderExporter->stream($criteria);
+        $response->stream = fn (): Generator => $this->orderExporter->stream($filter);
 
         return $response;
-    }
-
-    /**
-     * @param string|null $status
-     * @return OrderFilter
-     */
-    private function loadFilters(?string $status): OrderFilter
-    {
-        $params = Yii::$app->request->queryParams;
-        if ($status !== null) {
-            $params['status'] = $status;
-        }
-        $filter = new OrderFilter();
-        $filter->load($params);
-
-        return $filter;
     }
 }

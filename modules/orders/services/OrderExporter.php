@@ -5,24 +5,13 @@ namespace orders\services;
 use orders\enums\order\OrderModeEnum;
 use orders\enums\order\OrderStatusEnum;
 use orders\helpers\CsvHelper;
-use orders\repositories\OrderRepository;
-use orders\repositories\ServiceRepository;
+use orders\entities\GetOrdersByParamsEntity;
 use Generator;
 use Yii;
 
 class OrderExporter
 {
     private const BATCH_SIZE = 1000;
-
-    /**
-     * @param OrderRepository $orderRepository
-     * @param ServiceRepository $serviceRepository
-     */
-    public function __construct(
-        private readonly OrderRepository $orderRepository,
-        private readonly ServiceRepository $serviceRepository,
-    ) {
-    }
 
     /**
      * @return string
@@ -33,10 +22,10 @@ class OrderExporter
     }
 
     /**
-     * @param array{status: ?int, mode: ?int, serviceId: ?int, search: ?string, searchType: ?int} $criteria
+     * @param OrderSearch $orderSearch
      * @return Generator
      */
-    public function stream(array $criteria): Generator
+    public function stream(OrderSearch $orderSearch): Generator
     {
         // XXX: UTF-8
         yield "\xEF\xBB\xBF";
@@ -53,9 +42,17 @@ class OrderExporter
             Yii::t('orders', 'Created'),
         ]);
 
-        $servicesById = array_column($this->serviceRepository->getAllServices(), null, 'id');
+        $servicesById = array_column($orderSearch->getAllServices(), null, 'id');
         $formatter = Yii::$app->formatter;
-        foreach ($this->orderRepository->iterateByFilters($criteria, self::BATCH_SIZE) as $order) {
+        $requestParamsArr = $orderSearch->getRequestParamsArr();
+        $entity = new GetOrdersByParamsEntity(
+            $requestParamsArr['status'],
+            $requestParamsArr['mode'],
+            $requestParamsArr['serviceId'],
+            $requestParamsArr['search'],
+            $requestParamsArr['searchType'],
+        );
+        foreach ($orderSearch->getIterateOrdersRows($entity, self::BATCH_SIZE) as $order) {
             $serviceId = (int) $order['service_id'];
 
             yield CsvHelper::encodeRow([

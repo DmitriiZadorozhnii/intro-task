@@ -10,6 +10,8 @@ class HeaderDropdown extends Widget
     /** @var string */
     public string $label = '';
 
+    public bool $isActive = false;
+
     /** @var array */
     public array $items = [];
 
@@ -26,6 +28,7 @@ class HeaderDropdown extends Widget
         return $this->render('header-dropdown', [
             'id' => $this->getId(),
             'label' => $this->label,
+            'isActive' => $this->isActive,
             'menuItems' => implode("\n", $menuItems),
         ]);
     }

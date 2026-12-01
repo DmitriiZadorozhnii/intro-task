@@ -1,6 +1,6 @@
 <?php
 
-use orders\dto\OrdersIndexResultDTO;
+use yii\data\ActiveDataProvider;
 use orders\enums\order\OrderModeEnum;
 use orders\enums\order\OrderStatusEnum;
 use orders\helpers\OrdersSummaryHelper;
@@ -11,12 +11,11 @@ use yii\web\View;
 use yii\widgets\LinkPager;
 
 /** @var View $this */
-/** @var OrdersIndexResultDTO $result */
+/** @var ActiveDataProvider $dataProvider */
+/** @var array $servicesById */
 /** @var array $serviceDropdown */
 /** @var array $modeDropdown */
 
-$dataProvider = $result->dataProvider;
-$servicesById = $result->getServicesById();
 $formatter = Yii::$app->formatter;
 ?>
 

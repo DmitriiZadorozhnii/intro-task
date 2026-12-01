@@ -1,9 +1,9 @@
 <?php
 
-use orders\models\OrderFilter;
+use orders\services\OrderSearch;
 use yii\helpers\Html;
 
-/** @var OrderFilter $filter */
+/** @var OrderSearch $filter */
 /** @var string $indexUrl */
 ?>
 <div class="alert alert-danger" role="alert">
