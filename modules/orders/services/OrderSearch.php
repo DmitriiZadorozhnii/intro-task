@@ -166,7 +166,6 @@ class OrderSearch extends Model
     /** @return array<string, mixed> */
     public function getOrdersList(): array
     {
-        $this->scenario = self::SCENARIO_LISTING_VIEW;
         $viewData = ['filter' => $this, 'indexUrl' => OrderUrl::index()];
         if (!$this->validate()) {
             return $viewData;
