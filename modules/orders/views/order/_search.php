@@ -1,9 +1,9 @@
 <?php
 
-use orders\models\OrderFilter;
+use orders\services\OrderSearch;
 use yii\helpers\Html;
 
-/** @var OrderFilter $filter */
+/** @var OrderSearch $filter */
 /** @var string $searchUrl */
 /** @var array<int, string> $searchTypes */
 /** @var int $selectedSearchType */

@@ -1,12 +1,12 @@
 <?php
 
-use orders\models\OrderFilter;
+use orders\services\OrderSearch;
 use yii\helpers\Html;
 use yii\web\View;
 
 /** @var View $this */
 /** @var array $statusTabs */
-/** @var array{filter: OrderFilter, searchUrl: string, searchTypes: array<int, string>, selectedSearchType: int} $searchForm */
+/** @var array{filter: OrderSearch, searchUrl: string, searchTypes: array<int, string>, selectedSearchType: int} $searchForm */
 /** @var string $exportUrl */
 ?>
 
