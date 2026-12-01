@@ -34,6 +34,7 @@ class OrderController extends Controller
     public function actionIndex(?string $status = null): string
     {
         $orderSearch = new OrderSearch();
+        $orderSearch->scenario = OrderSearch::SCENARIO_LISTING_EXPORT;
         $orderSearch->load(Yii::$app->request->queryParams);
         if ($status !== null) {
             $orderSearch->status = $status;
@@ -49,21 +50,21 @@ class OrderController extends Controller
      */
     public function actionExport(?string $status = null): Response
     {
-        $filter = new OrderSearch();
-        $filter->scenario = OrderSearch::SCENARIO_LISTING_EXPORT;
-        $filter->load(Yii::$app->request->queryParams);
+        $orderSearch = new OrderSearch();
+        $orderSearch->scenario = OrderSearch::SCENARIO_LISTING_EXPORT;
+        $orderSearch->load(Yii::$app->request->queryParams);
         if ($status !== null) {
-            $filter->status = $status;
+            $orderSearch->status = $status;
         }
-        if (!$filter->validate()) {
+        if (!$orderSearch->validate()) {
             throw new BadRequestHttpException(
-                implode('; ', $filter->getErrorMessages())
+                implode('; ', $orderSearch->getErrorMessages())
             );
         }
         $response = Yii::$app->response;
         $response->format = Response::FORMAT_RAW;
         $response->setDownloadHeaders($this->orderExporter->getFileName(), 'text/csv; charset=UTF-8');
-        $response->stream = fn (): Generator => $this->orderExporter->stream($filter);
+        $response->stream = fn (): Generator => $this->orderExporter->stream($orderSearch);
 
         return $response;
     }
