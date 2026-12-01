@@ -34,7 +34,7 @@ class OrderController extends Controller
     public function actionIndex(?string $status = null): string
     {
         $orderSearch = new OrderSearch();
-        $orderSearch->scenario = OrderSearch::SCENARIO_LISTING_EXPORT;
+        $orderSearch->scenario = OrderSearch::SCENARIO_LISTING_VIEW;
         $orderSearch->load(Yii::$app->request->queryParams);
         if ($status !== null) {
             $orderSearch->status = $status;
